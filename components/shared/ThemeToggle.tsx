@@ -18,7 +18,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       className="w-8 h-8 rounded-full border border-border flex items-center justify-center
                  text-muted-foreground hover:text-foreground hover:border-foreground/30
-                 transition-all duration-200"
+                 transition-colors duration-200"
       aria-label="Toggle theme"
     >
       <AnimatePresence mode="wait">

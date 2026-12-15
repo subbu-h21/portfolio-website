@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://subramanyahegde.dev/sitemap.xml",
+    sitemap: "https://subramanyahegde.live/sitemap.xml",
   };
 }
