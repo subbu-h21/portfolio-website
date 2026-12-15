@@ -179,7 +179,6 @@ h1, h2, h3 { color: var(--color-ink); }
 .neural__lit { stroke: var(--color-signal-cool); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .neural__node { fill: var(--color-paper); }
 .neural__fire { fill: var(--color-signal-cool); }
-.plate__toggle { margin-left: auto; }
 .plate__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); }
 .plate__bar .label { color: color-mix(in oklab, var(--color-paper) 62%, var(--color-ink)); max-width: 24ch; }
 

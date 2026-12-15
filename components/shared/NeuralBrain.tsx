@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   EDGES, EXTENT, NODES, createBrain, project, pulseProgress, step, stillBrain, viewAt, type Brain, type View,
 } from "./brainNetwork";
@@ -24,15 +24,6 @@ type Pt = { x: number; y: number; n: number };
 export function NeuralBrain() {
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [motion, setMotion] = useState(false);
-  const [playing, setPlaying] = useState(true);
-  const playingRef = useRef(true);
-  const kickRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    playingRef.current = playing;
-    kickRef.current();
-  }, [playing]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -44,7 +35,6 @@ export function NeuralBrain() {
     const paper = css.getPropertyValue("--color-paper").trim() || "white";
     const signal = css.getPropertyValue("--color-signal-cool").trim() || paper;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setMotion(!still);
 
     const brain: Brain = still ? stillBrain() : createBrain(Math.floor(Math.random() * 1e9));
     const pts: Pt[] = NODES.map(() => ({ x: 0, y: 0, n: 0 }));
@@ -138,7 +128,7 @@ export function NeuralBrain() {
       draw();
     };
 
-    const running = () => !still && playingRef.current && onScreen && !document.hidden;
+    const running = () => !still && onScreen && !document.hidden;
     const tick = (now: number) => {
       raf = 0;
       if (disposed || !running()) return;
@@ -154,7 +144,6 @@ export function NeuralBrain() {
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
-    kickRef.current = kick;
 
     const ro = new ResizeObserver(layout);
     ro.observe(frame);
@@ -172,7 +161,6 @@ export function NeuralBrain() {
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", kick);
-      kickRef.current = () => {};
     };
   }, []);
 
@@ -183,18 +171,6 @@ export function NeuralBrain() {
         <noscript>
           <NeuralStill />
         </noscript>
-      </div>
-      <div className="plate__bar">
-        {motion && (
-          <button
-            type="button"
-            className="btn btn--sm plate__toggle"
-            onClick={() => setPlaying((p) => !p)}
-            aria-pressed={!playing}
-          >
-            {playing ? "Pause motion" : "Play motion"}
-          </button>
-        )}
       </div>
     </figure>
   );

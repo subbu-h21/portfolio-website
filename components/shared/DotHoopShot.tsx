@@ -47,15 +47,6 @@ export function DotHoopShot() {
   const groundRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [motion, setMotion] = useState(false);
-  const [playing, setPlaying] = useState(true);
-  const playingRef = useRef(true);
-  const kickRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    playingRef.current = playing;
-    kickRef.current();
-  }, [playing]);
 
   useEffect(() => {
     const hero = wrap.current?.parentElement;
@@ -83,7 +74,6 @@ export function DotHoopShot() {
     const accent = css.getPropertyValue("--color-accent").trim() || "orange";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wide = window.matchMedia("(min-width: 60rem)");
-    setMotion(!still);
     // the token colours as sRGB bytes, for writing pixels directly
     const rgbOf = (colour: string) => {
       const c = document.createElement("canvas");
@@ -492,13 +482,12 @@ export function DotHoopShot() {
       drawFrame(clock, real);
       raf = requestAnimationFrame(frame);
     };
-    const running = () => !still && playingRef.current && onScreen && !document.hidden;
+    const running = () => !still && onScreen && !document.hidden;
     const kick = () => {
       if (disposed || raf || !running()) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
-    kickRef.current = kick;
 
     const ro = new ResizeObserver(() => layout());
     ro.observe(hero);
@@ -519,7 +508,6 @@ export function DotHoopShot() {
       io.disconnect();
       document.removeEventListener("visibilitychange", kick);
       wide.removeEventListener("change", layout);
-      kickRef.current = () => {};
     };
   }, []);
 
@@ -530,22 +518,7 @@ export function DotHoopShot() {
         <canvas ref={sceneRef} aria-hidden="true" />
       </div>
       {slot &&
-        createPortal(
-          <>
-            <div className="hero__scene" role="img" aria-label={LABEL} />
-            {motion && (
-              <button
-                type="button"
-                className="btn btn--sm hero__pause"
-                onClick={() => setPlaying((p) => !p)}
-                aria-pressed={!playing}
-              >
-                {playing ? "Pause motion" : "Play motion"}
-              </button>
-            )}
-          </>,
-          slot
-        )}
+        createPortal(<div className="hero__scene" role="img" aria-label={LABEL} />, slot)}
     </>
   );
 }
