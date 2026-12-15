@@ -19,7 +19,7 @@
  * Shots: a Jordan-style dunk from near the free-throw line (long run-up, plant,
  * a one-metre rise, legs split, ball reaching forward in one hand, a beat at the
  * top, one-hand slam, a hang on the rim) about one cycle in three and never twice
- * running; the rest are a mid-range jumper, a three, a leaning fadeaway and a
+ * running; the rest are a mid-range jumper, a deep shot, a leaning fadeaway and a
  * cradle layup, never the same kind twice running. About 58% go in overall.
  */
 
@@ -33,8 +33,11 @@ export const BALL_R = 0.12;
 export const BOARD = { x: 0.375, w: 0.05, y0: 2.9, y1: 3.95 };
 export const POLE = { x: 1.05, w: 0.12, top: 3.32 };
 export const NET = { depth: 0.42, bottom: 0.14 };
-/** What the camera frames: the floor to 4.3 m, and up to 1.3 m right of the rim centre. */
-export const VIEW = { h: 4.3, right: 1.3 };
+/**
+ * The fixed frame: 6.2 m of court left of the rim centre and 1.3 m right of it (the backboard and pole), and
+ * at least 5 m of height, so every arc stays inside. Nothing pans; the hoop never moves on screen.
+ */
+export const VIEW = { left: 6.2, right: 1.3, h: 5 };
 
 export const BODY = { thigh: 0.5, shin: 0.5, torso: 0.56, upper: 0.36, fore: 0.31, hand: 0.2 };
 const STAND = 1.04; // pelvis height, standing tall with soft knees
@@ -162,7 +165,7 @@ type Dribble = { t0: number; t1: number; H: number; P: number; u: number; t1f: n
 type BallPhase = { t0: number; t1: number; mode: "hand" | "dribble" | "free"; dribble?: Dribble };
 type Event = { t: number; s: number };
 
-export type Kind = "dunk" | "mid" | "three" | "fade" | "layup";
+export type Kind = "dunk" | "mid" | "deep" | "fade" | "layup";
 
 export type Shot = {
   kind: Kind;
@@ -440,12 +443,13 @@ const RELAXED: Pose = { ln: 1, hd: 8, wx: 0.05, wy: -0.6, ha: -88, gx: 0.02, gy:
 export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Force): Shot {
   const kind: Kind =
     force?.kind ??
-    (prev !== "dunk" && r() < 0.34
+    (prev !== "dunk" && r() < 0.45
       ? "dunk"
-      : pick<Kind>(r, ([["mid", 0.3], ["three", 0.25], ["fade", 0.25], ["layup", 0.2]] as [Kind, number][]).filter(([k]) => k !== prev)));
-  const range: Record<Kind, [number, number]> = { dunk: [-8.4, -7.9], mid: [-4.4, -3.2], three: [-7.0, -6.75], fade: [-4.0, -3.0], layup: [-6.0, -5.0] };
+      : pick<Kind>(r, ([["mid", 0.3], ["deep", 0.25], ["fade", 0.25], ["layup", 0.2]] as [Kind, number][]).filter(([k]) => k !== prev)));
+  // start spots that fit the fixed frame (the deep shot stands in for a three)
+  const range: Record<Kind, [number, number]> = { dunk: [-5.6, -5.0], mid: [-4.0, -2.5], deep: [-5.6, -5.2], fade: [-3.5, -2.5], layup: [-4.8, -4.2] };
   const startX = force?.startX ?? lerp(range[kind][0], range[kind][1], r());
-  const makeRate = { dunk: 1, mid: 0.5, three: 0.38, fade: 0.42, layup: 0.62 }[kind];
+  const makeRate = { dunk: 1, mid: 0.42, deep: 0.3, fade: 0.36, layup: 0.55 }[kind];
   const wantMake = force ? force.make : r() < makeRate;
 
   const pl = new Plan(fromX);
@@ -454,7 +458,7 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
 
   // move to the start spot: walk, back-pedal, or (from far away) fade out and back in there
   const dist = startX - fromX;
-  if (Math.abs(dist) > 3.2) {
+  if (Math.abs(dist) > 3.6) {
     pl.pose(0.05, { po: 1 });
     pl.pose(0.4, { po: 0 });
     pl.move(0.45, { x: fromX, y: STAND });
@@ -487,10 +491,10 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
   let slam = false;
   let grip: V = { x: RIM.x - RIM.r + 0.02, y: RIM.y + 0.03 };
 
-  if (kind === "mid" || kind === "three" || kind === "fade") {
+  if (kind === "mid" || kind === "deep" || kind === "fade") {
     // a few dribbles in place, eyes on the rim
     const d0 = pl.t + 0.05;
-    const n = kind === "three" ? 3 : 2;
+    const n = kind === "deep" ? 3 : 2;
     const dr = solveDribble(d0, d0 + n * 0.52, 0.95, 0.52, 0.4);
     const d1 = d0 + n * dr.P;
     dr.t1 = d1;
@@ -522,25 +526,25 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
       pl.pose(t0 + 0.44, { ln: 8, hd: 14 });
     }
     // load: hips back and down, knees over toes, ball low
-    const dip = { mid: 0.2, three: 0.26, fade: 0.2 }[kind];
+    const dip = { mid: 0.2, deep: 0.26, fade: 0.2 }[kind];
     pl.plant(pl.t);
     pl.move(0.3, { x: startX - 0.03, y: STAND - dip });
     pl.plant(pl.t);
     pl.pose(pl.t, { ln: 17, hd: 14, wx: 0.24, wy: -0.42, gx: 0.26, gy: -0.4, ha: 25 });
     // drive up: the push ends at the take-off velocity
-    const h = { mid: 0.5, three: 0.32, fade: 0.5 }[kind];
-    const vx = { mid: 0, three: 0.35, fade: -1.05 }[kind];
+    const h = { mid: 0.5, deep: 0.32, fade: 0.5 }[kind];
+    const vx = { mid: 0, deep: 0.35, fade: -1.05 }[kind];
     const vy = Math.sqrt(2 * GRAV * h);
     const tk = pl.t + 0.2;
     pl.ground("near", tk, pl.nearX, 0, 0.9);
     pl.ground("far", tk, pl.farX, 0, 0.9);
     pl.move(0.2, { x: startX + vx * 0.06, y: 1.13 }, { x: vx, y: vy });
-    const lean = { mid: 3, three: 5, fade: -8 }[kind];
+    const lean = { mid: 3, deep: 5, fade: -8 }[kind];
     pl.pose(tk, { ln: lean, hd: 26, wx: 0.12, wy: 0.4, ha: 100, gx: 0.2, gy: 0.33, ga: 120, bx: 0.02, by: 0.13 });
     const T = pl.fly({ x: vx, y: vy }, { landY: 1.13 });
     const tl = pl.t;
-    release = tk + vy / GRAV - { mid: 0.04, three: 0.1, fade: 0 }[kind];
-    const relW = { mid: { x: 0.24, y: 0.64 }, three: { x: 0.28, y: 0.6 }, fade: { x: 0.14, y: 0.68 } }[kind];
+    release = tk + vy / GRAV - { mid: 0.04, deep: 0.1, fade: 0 }[kind];
+    const relW = { mid: { x: 0.24, y: 0.64 }, deep: { x: 0.28, y: 0.6 }, fade: { x: 0.14, y: 0.68 } }[kind];
     pl.pose(release, { ln: kind === "fade" ? -17 : lean, wx: relW.x, wy: relW.y, ha: 72, gx: 0.24, gy: 0.4, ga: 100, bx: 0.03, by: 0.12, hd: 22 });
     pl.pose(release + 0.12, { ha: -40, wx: relW.x + 0.03, wy: relW.y - 0.02, gx: 0.26, gy: 0.16, ga: 60 });
     // legs in the air: hanging, toes down; the fadeaway kicks the near leg out for balance
@@ -565,7 +569,7 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
     pl.pose(tl + hold, { ln: 2, hd: 12, wx: relW.x + 0.02, wy: relW.y - 0.05, ha: -42, gx: 0.06, gy: -0.58, ga: -90 });
     pl.pose(tl + hold + 0.5, { wx: 0.3, wy: -0.1, ha: -30 });
     pl.pose(tl + hold + 0.9, { ...RELAXED });
-    entry = { mid: 50, three: 46, fade: 52 }[kind];
+    entry = { mid: 50, deep: 46, fade: 52 }[kind];
     void T;
   } else if (kind === "layup") {
     // triple threat, a jab, the drive with the dribble, a two-step gather and a cradle finger roll
@@ -593,10 +597,12 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
     pl.pose(d0, { bx: 0.04, by: -0.14, ln: 14, hd: 12 });
     stride(pl, runEnd, { speed: 4.2, step: 1.3, lift: 0.22, height: 0.98, lean: 14, swing: true, startSpeed: 0, keepSpeed: true });
     const d1 = pl.t;
-    const nDr = Math.max(1, Math.round((d1 - d0) / 0.42));
-    const dr = solveDribble(d0, d1, 0.85, (d1 - d0) / nDr, 0.5);
-    dr.t1 = d0 + nDr * dr.P;
-    pl.ball.push({ t0: d0, t1: dr.t1, mode: "dribble", dribble: dr }, { t0: dr.t1, t1: Infinity, mode: "hand" });
+    if (d1 - d0 > 0.28) {
+      const nDr = Math.max(1, Math.round((d1 - d0) / 0.42));
+      const dr = solveDribble(d0, d1, 0.85, (d1 - d0) / nDr, 0.5);
+      dr.t1 = d0 + nDr * dr.P;
+      pl.ball.push({ t0: d0, t1: dr.t1, mode: "dribble", dribble: dr }, { t0: dr.t1, t1: Infinity, mode: "hand" });
+    }
     pl.pose(d1, { bx: 0.04, by: -0.14 });
     // two-step: right foot, then left, the last step long and low; ball gathered into both hands
     const t1 = pl.t;
@@ -655,30 +661,31 @@ export function planShot(r: Rand, prev: Kind | null, fromX: number, force?: Forc
     pl.plant(pl.t);
     pl.move(0.25, { x: startX - 0.04, y: STAND - 0.12 });
     pl.plant(pl.t);
-    // the run-up: three building strides, then the long penultimate and the plant
-    const plantRoot = -4.62;
-    const runTo = plantRoot - 1.75;
-    stride(pl, runTo, { speed: 4.6, step: 1.0, lift: 0.26, height: 0.98, lean: 13, swing: true, startSpeed: 0, keepSpeed: true });
+    // the run-up: a burst of strides, then the long penultimate and the plant
+    const vT = { x: 4.4, y: 4.45 }; // take-off: a one-metre rise, 0.91 s of flight if it ran its course
+    const takeoff = -0.55 - vT.x * (vT.y / GRAV + 0.13); // so the slam comes 0.13 s after the top of the glide
+    const plantRoot = takeoff - 0.52;
+    const runTo = plantRoot - 1.1;
+    stride(pl, runTo, { speed: 4.2, step: 0.9, lift: 0.24, height: 0.98, lean: 13, swing: true, startSpeed: 0, keepSpeed: true });
     // penultimate step (right foot), long and low
     const tp = pl.t;
     pl.ground("near", tp, pl.nearX, 0, 0.5);
     pl.ground("far", tp, pl.farX, 0, 0.6);
-    pl.move(0.27, { x: plantRoot - 0.4, y: 0.93 }, { x: 5.4, y: -0.1 });
-    pl.ground("near", tp + 0.135, (pl.nearX + plantRoot - 0.25) / 2, 0.24, 0.2);
+    pl.move(0.16, { x: plantRoot - 0.4, y: 0.93 }, { x: 4.6, y: -0.1 });
+    pl.ground("near", tp + 0.08, (pl.nearX + plantRoot - 0.25) / 2, 0.24, 0.2);
     pl.ground("near", pl.t, plantRoot - 0.25);
     pl.ground("far", pl.t - 0.05, pl.farX, 0.05, 0.9);
     // plant (left foot) ahead of the hips, then the push
     const tq = pl.t;
     pl.ground("far", tq, pl.farX, 0.1, 0.6);
-    pl.move(0.075, { x: plantRoot, y: 0.95 }, { x: 5.6, y: -0.2 });
+    pl.move(0.087, { x: plantRoot, y: 0.95 }, { x: 4.6, y: -0.2 });
     pl.ground("far", tq + 0.04, (pl.farX + plantRoot + 0.38) / 2, 0.12, 0.1);
     pl.ground("far", pl.t, plantRoot + 0.38);
     pl.ground("near", pl.t, pl.nearX, 0, 0.8);
     pl.pose(pl.t, { ln: 4, hd: 18, wx: 0.24, wy: -0.4, ha: -10, gx: -0.2, gy: -0.45, ga: -110 });
-    const vT = { x: 5.8, y: 4.45 }; // take-off: a one-metre rise, 0.91 s of flight if it ran its course
     const tk = pl.t + 0.115;
     pl.ground("far", tk, plantRoot + 0.38, 0, 0.95);
-    pl.move(0.115, { x: -3.94, y: 1.15 }, vT);
+    pl.move(0.115, { x: takeoff, y: 1.15 }, vT);
     pl.air("near", tk, 0.3, -0.5, -20);
     pl.pose(tk, { ln: 0, hd: 20, wx: 0.3, wy: 0.1, ha: 30, bx: 0.1, by: 0.08, gx: -0.25, gy: -0.1, ga: 200 });
     // in the air: the split, the ball reaching forward, the other arm out behind; a beat at the top
@@ -932,14 +939,8 @@ export function guideAt(shot: Shot, t: number): { alpha: number; at: V } | null 
   return alpha > 0.01 ? { alpha, at: g.at } : null;
 }
 
-/** For the camera: where the action is. Before the ball leaves the hands, the player; after, the hoop. */
-export function focusAt(shot: Shot, t: number, body: Body): { left: number; hoop: boolean } {
-  const xs = [body.root.x - 0.75, body.farAnkle.x - 0.4, body.farWrist.x - 0.4];
-  return { left: Math.min(...xs), hoop: t >= shot.release + 0.15 };
-}
-
 /** The still frame: the dunk at the top of the glide, just before the slam. */
 export const STILL = (() => {
-  const shot = planShot(() => 0.5, null, -8.1, { kind: "dunk", make: true, startX: -8.1 });
+  const shot = planShot(() => 0.5, null, -5.3, { kind: "dunk", make: true, startX: -5.3 });
   return { shot, t: shot.release - 0.1 };
 })();

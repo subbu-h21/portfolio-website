@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BALL_R, BOARD, BODY, NET, PATHS, POLE, RIM, STILL, TIME_SCALE, VIEW,
-  ballAt, bodyAt, clamp, focusAt, guideAt, netAt, planShot, rimAt, smooth, type Body, type Shot, type V,
+  ballAt, bodyAt, clamp, guideAt, netAt, planShot, rimAt, smooth, type Body, type Shot, type V,
 } from "./hoopMotion";
 
 /**
@@ -13,9 +13,9 @@ import {
  * but nothing is drawn as a shape: each frame the scene is rendered off screen and
  * every lattice dot it covers grows and darkens by how much of its cell is covered.
  * Cells the body or ball just left fade back over about 200 ms, which is what makes
- * the motion read. A broadcast-style camera follows the player on his way in, then
- * settles on the hoop once the ball is away. Dots are strongest in the middle of
- * the scene and soften toward its ends.
+ * the motion read. The frame is fixed: the hoop never moves; the player walks, runs
+ * and flies within it. Dots are strongest in the middle of the scene and soften
+ * toward its ends.
  *
  * Ink dots; the ball is the one use of the accent. Runs only while on screen and
  * playing; under reduced motion one still frame is drawn and held. Scripting off:
@@ -39,7 +39,6 @@ const TRAIL_KEEP = 0.5; // how dark a just-left cell stays, relative to full
 const LEVELS = 24;
 const EDGE = 0.4; // dot strength at the far ends of the scene, relative to its middle
 const HOOP_FLOOR = 0.7; // the hoop never fades below this
-const CAMERA = 4; // camera spring, 1/s
 
 const LABEL = "Illustration of a basketball player shooting hoops and dunking";
 
@@ -110,7 +109,7 @@ export function DotHoopShot() {
     let pitch = PITCH_WIDE, origin = pitch / 2, rMax = pitch * R_FILL;
     let k = 100; // px per metre
     let sceneL = 0, sceneR = 1, sceneT = 0, groundY = 0, viewW = 4; // hero px; view width in metres
-    let camL = 0, camV = 0, camSet = false; // camera: the metre at the scene's left edge
+    let camL = 0; // the court metre at the scene's left edge: fixed for a given layout
     let i0 = 0, j0 = 0, cols = 0, rows = 0;
     let trailInk = new Float32Array(0);
     let trailBall = new Float32Array(0);
@@ -149,8 +148,8 @@ export function DotHoopShot() {
         c.style.height = `${H}px`;
       }
 
-      // the scene: the figure column (and on wide screens the padding above it and a little either side),
-      // bottom-anchored, framing the floor to VIEW.h metres
+      // the scene: the figure column (on wide screens a little either side of it), bottom-anchored, one fixed
+      // frame holding VIEW.left metres of court, the hoop and pole, and at least VIEW.h metres of height
       const hr = hero.getBoundingClientRect();
       const sr = slotEl.getBoundingClientRect();
       const sLeft = sr.left - hr.left;
@@ -161,9 +160,9 @@ export function DotHoopShot() {
       sceneR = wide.matches ? Math.min(W - 12, sLeft + sr.width + 48) : sLeft + sr.width;
       groundY = sBottom - 6;
       sceneT = top;
-      k = Math.max(10, (groundY - top) / VIEW.h);
+      k = Math.max(10, Math.min((sceneR - sceneL) / (VIEW.left + VIEW.right), (groundY - top) / VIEW.h));
       viewW = (sceneR - sceneL) / k;
-      camSet = false;
+      camL = RIM.x + VIEW.right - viewW;
 
       i0 = Math.max(0, Math.floor(sceneL / pitch));
       j0 = Math.max(0, Math.floor(top / pitch));
@@ -361,32 +360,6 @@ export function DotHoopShot() {
       if (!cols || !rows || !img) return;
       const b = bodyAt(shot, t);
       const ball = ballAt(shot, t, b);
-
-      // camera: follow the player in (leading him a little), then hold on the hoop once the ball is away;
-      // he is never allowed out of frame
-      const focus = focusAt(shot, t, b);
-      const hoopLeft = RIM.x + VIEW.right - viewW;
-      const want = focus.hoop ? hoopLeft : Math.min(hoopLeft, focus.left + b.rootV.x * 0.3);
-      if (!camSet) {
-        camL = want;
-        camV = 0;
-        camSet = true;
-      } else if (dt > 0) {
-        camV += (CAMERA * CAMERA * (want - camL) - 2 * CAMERA * camV) * dt;
-        camL += camV * dt;
-      }
-      // in frame: the player on his way in; once the ball is away, the ball (the camera is heading for the hoop)
-      const xs = focus.hoop
-        ? ball.free && ball.opacity > 0.05 ? [ball.p.x] : []
-        : b.opacity > 0.05 ? [b.nearWrist.x, b.farWrist.x, b.nearAnkle.x, b.farAnkle.x, b.head.x, ball.p.x] : [];
-      if (xs.length) {
-        const lo = Math.min(...xs) - 0.25;
-        const hi = Math.max(...xs) + 0.25;
-        if (hi - lo < viewW) {
-          if (camL > lo) { camL = lo; camV = Math.min(camV, 0); }
-          if (camL + viewW < hi) { camL = hi - viewW; camV = Math.max(camV, 0); }
-        }
-      }
 
       renderScene(t, b);
       const eData = ectx.getImageData(0, 0, cols, rows).data;
