@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "Subramanya Hegde",
   title: "Subramanya Hegde — Full-Stack Developer",
   description:
-    "Product person who builds the systems organisations run on: assistants, training and tools that take over repetitive work.",
+    "Product person with an engineering background who builds systems that bring order to daily operations and replace repetitive manual work with automation.",
   url: "https://subramanyahegde.live",
   email: "subramanyah65@gmail.com",
   location: "Vellore, India",

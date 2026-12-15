@@ -56,3 +56,11 @@ html:not(.js) .hero::before {
 .typing i:nth-child(3) { animation-delay: 0.44s; }
 @keyframes typing-blink { 0%, 55%, 100% { opacity: 0.2; } 28% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 1; } }
+
+/* Phones and small tablets: no empty stretch between the buttons and the scene, and a taller scene so the player is larger. */
+@media (max-width: 59.99rem) {
+  .hero__inner { gap: 0; padding-top: var(--space-xl); }
+  .hero__copy { padding-bottom: 0; }
+  .hero__figure { aspect-ratio: 4 / 5; max-width: 24rem; margin-top: var(--space-lg); }
+  .hero__pause { top: var(--space-xs); left: auto; right: 0; min-height: 44px; }
+}
