@@ -4,7 +4,7 @@ import { roles } from "@/lib/data";
 const paragraphs = [
   "Right now, I spend most of my time working on AI, automation, and software projects, a lot of them inspired by real problems around me, especially in retail workflows and daily routines. I enjoy figuring out how systems work behind the scenes and then trying to simplify them with technology.",
   "I like learning by building, experimenting, breaking things, and slowly improving them until they actually feel useful.",
-  "Built and maintains the software behind a multi-branch pharmacy's operations, and has delivered tools for a CA firm, a pharma distributor and the Lions Club.",
+  "Product person who builds the systems organisations run on. Focused on improving working life for both owners and employees: assistants that put any information within easy reach, training that teaches the job, and tools that take over repetitive work. The goal is a more productive business and a better place to work.",
 ];
 
 export function About() {

@@ -26,6 +26,13 @@ const geist = localFont({
   weight: "100 900",
 });
 
+const geistMono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
+  variable: "--font-geist-mono",
+  display: "swap",
+  weight: "100 900",
+});
+
 export const metadata: Metadata = {
   title: {
     default: siteConfig.title,
@@ -80,7 +87,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${hedvig.variable} ${geist.variable}`}
+      className={`${hedvig.variable} ${geist.variable} ${geistMono.variable}`}
     >
       <head>
         <script

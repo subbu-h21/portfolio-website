@@ -110,6 +110,7 @@ export function DotHoopShot() {
     let k = 100; // px per metre
     let sceneL = 0, sceneR = 1, sceneT = 0, groundY = 0, viewW = 4; // hero px; view width in metres
     let camL = 0; // the court metre at the scene's left edge: fixed for a given layout
+    let room = VIEW.minLeft; // metres of court visible left of the rim, for planning releases inside the frame
     let i0 = 0, j0 = 0, cols = 0, rows = 0;
     let trailInk = new Float32Array(0);
     let trailBall = new Float32Array(0);
@@ -149,20 +150,26 @@ export function DotHoopShot() {
       }
 
       // the scene: the figure column (on wide screens a little either side of it), bottom-anchored, one fixed
-      // frame holding VIEW.left metres of court, the hoop and pole, and at least VIEW.h metres of height
+      // frame holding at least VIEW.minLeft metres of court, the hoop and pole, and VIEW.h metres of height
       const hr = hero.getBoundingClientRect();
       const sr = slotEl.getBoundingClientRect();
       const sLeft = sr.left - hr.left;
       const sTop = sr.top - hr.top;
       const sBottom = sr.bottom - hr.top;
       const top = wide.matches ? Math.max(0, sTop - 64) : sTop;
-      sceneL = wide.matches ? Math.max(0, sLeft - 24) : sLeft;
+      // on wide screens the scene may reach left into the gutter, but never under the sentence or the buttons
+      const textRight = Math.max(
+        0,
+        ...Array.from(hero.querySelectorAll<HTMLElement>(".hero__foot .lead, .hero__actions")).map((el) => el.getBoundingClientRect().right - hr.left),
+      );
+      sceneL = wide.matches ? Math.max(0, sLeft - 72, textRight + 16) : sLeft;
       sceneR = wide.matches ? Math.min(W - 12, sLeft + sr.width + 48) : sLeft + sr.width;
       groundY = sBottom - 6;
       sceneT = top;
-      k = Math.max(10, Math.min((sceneR - sceneL) / (VIEW.left + VIEW.right), (groundY - top) / VIEW.h));
+      k = Math.max(10, Math.min((sceneR - sceneL) / (VIEW.minLeft + VIEW.right), (groundY - top) / VIEW.h));
       viewW = (sceneR - sceneL) / k;
       camL = RIM.x + VIEW.right - viewW;
+      room = viewW - VIEW.right;
 
       i0 = Math.max(0, Math.floor(sceneL / pitch));
       j0 = Math.max(0, Math.floor(top / pitch));
@@ -480,7 +487,7 @@ export function DotHoopShot() {
       clock += real * TIME_SCALE;
       if (clock >= shot.dur) {
         clock -= shot.dur;
-        shot = planShot(Math.random, shot.kind, shot.endX);
+        shot = planShot(Math.random, shot.kind, shot.endX, undefined, room);
       }
       drawFrame(clock, real);
       raf = requestAnimationFrame(frame);

@@ -32,7 +32,7 @@ export function Wordmark({ text }: { text: string }) {
       const w = wrap.current;
       if (!h || !p1 || !w) return;
 
-      if (window.matchMedia("(max-width: 79.99rem)").matches) {
+      if (window.matchMedia("(max-width: 59.99rem)").matches) {
         setGuides([]);
         return;
       }
@@ -100,14 +100,15 @@ export function Wordmark({ text }: { text: string }) {
   return (
     <div ref={wrap} className="wordmark crop crop--lg">
       <h1 ref={head} className="wordmark__h">
-        {first}{" "}
-        <span ref={probe1} className="wordmark__probe" aria-hidden="true" />
+        <span className="wordmark__line">
+          {first}
+          <span ref={probe1} className="wordmark__probe" aria-hidden="true" />
+        </span>{" "}
         {second && (
-          <>
-            <br />
+          <span className="wordmark__line">
             {second}
             <span ref={probe2} className="wordmark__probe" aria-hidden="true" />
-          </>
+          </span>
         )}
       </h1>
 

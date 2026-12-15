@@ -12,9 +12,21 @@ export function Hero() {
           <Wordmark text={`${siteConfig.name}.`} />
 
           <div className="hero__foot">
-            <p className="lead">
-              Developer who builds systems that replace slow manual work in real businesses,
-              from understanding the problem to running the tool every day.
+            <p className="hero__tag">
+              <code className="hero__code">
+                <span className="tag__br" aria-hidden="true">
+                  &lt;
+                </span>
+                Difference Maker
+                <span className="tag__br" aria-hidden="true">
+                  &gt;
+                </span>
+              </code>
+              <span className="typing" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
             </p>
             <div className="hero__actions">
               <a href="#projects" className="btn btn--primary">
