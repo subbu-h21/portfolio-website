@@ -11,7 +11,7 @@
 .row__title { display: grid; gap: var(--space-xs); align-content: start; }
 .row__title h3 { max-width: 16ch; font-size: var(--text-2xl); line-height: 1.12; }
 .row__title .label { font-size: var(--text-md); }
-.row__desc { color: var(--color-ink-2); font-size: var(--text-lg); line-height: 1.5; }
+.row__desc { color: var(--color-ink-2); font-size: var(--text-md); line-height: 1.55; }
 
 @media (min-width: 60rem) {
   .row { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
@@ -21,7 +21,7 @@
 }
 
 /* Experience: a role with several achievements lists them. */
-.row__list { display: grid; gap: var(--space-sm); font-size: var(--text-md); line-height: 1.5; }
+.row__list { display: grid; gap: var(--space-sm); }
 .row__list li { padding-left: var(--space-md); position: relative; }
 .row__list li::before { content: ""; position: absolute; left: 0; top: 0.7em; width: 6px; height: 1px; background: var(--color-ink-2); }
 

@@ -23,13 +23,13 @@ export async function POST(req: Request) {
     const contactEmail = process.env.CONTACT_EMAIL ?? "subramanyah65@gmail.com";
 
     if (!apiKey) {
-      console.warn("RESEND_API_KEY not set — skipping email send");
-      return NextResponse.json({ ok: true, note: "Email not configured" });
+      console.error("RESEND_API_KEY not set, so the message was not sent");
+      return NextResponse.json({ error: "Email is not configured" }, { status: 503 });
     }
 
     const resend = new Resend(apiKey);
 
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: "Portfolio Contact <onboarding@resend.dev>",
       to: [contactEmail],
       replyTo: data.email,
@@ -43,6 +43,12 @@ export async function POST(req: Request) {
         </div>
       `,
     });
+
+    // The Resend SDK returns failures instead of throwing them.
+    if (error) {
+      console.error("Resend rejected the message:", error);
+      return NextResponse.json({ error: "Could not send the email" }, { status: 502 });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
