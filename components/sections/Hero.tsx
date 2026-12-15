@@ -1,5 +1,6 @@
 import { Wordmark } from "@/components/shared/Wordmark";
 import { DotHoopShot } from "@/components/shared/DotHoopShot";
+import { TypedTag } from "@/components/shared/TypedTag";
 import { siteConfig } from "@/lib/data";
 
 export function Hero() {
@@ -12,22 +13,7 @@ export function Hero() {
           <Wordmark text={`${siteConfig.name}.`} />
 
           <div className="hero__foot">
-            <p className="hero__tag">
-              <code className="hero__code">
-                <span className="tag__br" aria-hidden="true">
-                  &lt;
-                </span>
-                Difference Maker
-                <span className="tag__br" aria-hidden="true">
-                  &gt;
-                </span>
-              </code>
-              <span className="typing" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            </p>
+            <TypedTag />
             <div className="hero__actions">
               <a href="#projects" className="btn btn--primary">
                 View Projects
