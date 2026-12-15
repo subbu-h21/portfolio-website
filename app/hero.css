@@ -25,8 +25,8 @@ html:not(.js) .hero::before {
 
 @media (min-width: 60rem) {
   .hero__inner { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); align-items: stretch; padding-bottom: 0; gap: 0 var(--gap-columns); }
-  .hero__copy { grid-column: 1 / span 7; align-self: center; padding-bottom: var(--space-2xl); }
-  .hero__figure { position: static; grid-column: 8 / span 5; aspect-ratio: auto; max-width: none; margin-top: 0; min-height: min(72dvh, 46rem); }
+  .hero__copy { grid-column: 1 / span 6; align-self: center; padding-bottom: var(--space-2xl); }
+  .hero__figure { position: static; grid-column: 7 / span 6; aspect-ratio: auto; max-width: none; margin-top: 0; min-height: min(72dvh, 46rem); }
   .hero__pause { top: auto; left: var(--gutter); bottom: var(--space-lg); }
 }
 
