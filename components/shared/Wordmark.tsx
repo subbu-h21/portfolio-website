@@ -98,7 +98,7 @@ export function Wordmark({ text }: { text: string }) {
     });
 
   return (
-    <div ref={wrap} className="wordmark crop crop--lg">
+    <div ref={wrap} className="wordmark">
       <h1 ref={head} className="wordmark__h">
         <span className="wordmark__line">
           {first}

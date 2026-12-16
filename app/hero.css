@@ -58,11 +58,15 @@ html:not(.js) .hero::before {
 @keyframes caret-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tag__caret { animation: none; } }
 .typing { display: inline-flex; align-items: center; gap: 0.22em; padding-left: 0.5em; }
-.typing i { display: block; width: 0.2em; height: 0.2em; border-radius: 50%; background: var(--color-ink); opacity: 0.2; animation: typing-blink 1.5s var(--ease-in-out) infinite; }
-.typing i:nth-child(2) { animation-delay: 0.22s; }
-.typing i:nth-child(3) { animation-delay: 0.44s; }
-@keyframes typing-blink { 0%, 55%, 100% { opacity: 0.2; } 28% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 1; } }
+/* The dots come and go as ".", "..", "...", then none, and again: each one jumps on and stays until the cycle ends. */
+.typing i { display: block; width: 0.2em; height: 0.2em; border-radius: 50%; background: var(--color-ink); animation: 2.2s step-end infinite; }
+.typing i:nth-child(1) { animation-name: typing-dot-1; }
+.typing i:nth-child(2) { animation-name: typing-dot-2; }
+.typing i:nth-child(3) { animation-name: typing-dot-3; }
+@keyframes typing-dot-1 { 0% { opacity: 0; } 25% { opacity: 1; } }
+@keyframes typing-dot-2 { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes typing-dot-3 { 0% { opacity: 0; } 75% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
 
 /* Phones and small tablets: no empty stretch between the buttons and the scene, and a taller scene so the player is larger. */
 @media (max-width: 59.99rem) {
